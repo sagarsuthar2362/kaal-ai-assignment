@@ -9,7 +9,8 @@ import MeditationCircle from "./components/MeditationCircle";
 const App = () => {
   const [isMeditating, setIsMeditating] = useState(false);
   const [breathCount, setBreathCount] = useState(6);
-  const [timeLeft, setTimeLeft] = useState(30);
+  const [completedBreaths, setCompletedBreaths] = useState(0);
+
   const data = [
     {
       icon: "🧘‍♂️",
@@ -123,28 +124,24 @@ const App = () => {
     } else if (phase === "hold") {
       timeout = setTimeout(() => setPhase("exhale"), hold * 1000);
     } else if (phase === "exhale") {
-      timeout = setTimeout(() => setPhase("inhale"), exhale * 1000);
+      timeout = setTimeout(() => {
+        setCompletedBreaths((prev) => {
+          const newCount = prev + 1;
+
+          if (newCount >= breathCount) {
+            setIsMeditating(false); // STOP meditation
+            return 0; // reset
+          }
+
+          return newCount;
+        });
+
+        setPhase("inhale");
+      }, exhale * 1000);
     }
 
     return () => clearTimeout(timeout);
   }, [phase, isMeditating, selectedOption]);
-
-  useEffect(() => {
-    if (!isMeditating) return;
-
-    const timerId = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerId);
-          setIsMeditating(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timerId);
-  }, [isMeditating]);
 
   return (
     <div className="min-h-screen p-4 font-sans text-slate-700">
@@ -186,16 +183,21 @@ const App = () => {
           phase={phase}
           patterns={patterns}
           selectedOption={selectedOption}
-          timeLeft={timeLeft}
+          completedBreaths={completedBreaths}
+          breathCount={breathCount}
         />
-        
+
         <button
           className="bg-blue-400 text-white px-4 py-2 rounded-full font-medium cursor-pointer"
           onClick={() => {
-            setIsMeditating(!isMeditating);
-            setPhase("inhale");
-            setTimeLeft(30);
-          }}
+  if (!isMeditating) {
+    setIsMeditating(true);
+    setPhase("inhale");
+    setCompletedBreaths(0); // IMPORTANT
+  } else {
+    setIsMeditating(false);
+  }
+}}
         >
           {isMeditating ? "Stop Meditation" : "Start Meditation"}
         </button>
